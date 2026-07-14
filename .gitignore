@@ -1,2 +1,4 @@
+!*
 /node_modules/
-!/home/*
+/.gemini/policies/auto-saved.toml
+/.gemini/policies/local-rules.toml
