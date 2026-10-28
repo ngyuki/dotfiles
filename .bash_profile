@@ -1,10 +1,6 @@
 ################################################################################
 ### .bash_profile
 
-if [ $CLAUDECODE ]; then
-  return
-fi
-
 # Get the aliases and functions
 if [ -f ~/.bashrc ]; then
   . ~/.bashrc
@@ -14,11 +10,6 @@ dotfiles="$(realpath -- ~/dotfiles)"
 
 # https://donottrack.sh/
 export DO_NOT_TRACK=1
-
-# mise
-if type mise >/dev/null 2>&1; then
-  eval "$(mise activate bash)"
-fi
 
 # PATH $dotfiles/bin.wsl
 if [[ ":$PATH:" != *":$dotfiles/bin.wsl:"* ]]; then
