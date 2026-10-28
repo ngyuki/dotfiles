@@ -1,49 +1,50 @@
 ################################################################################
 ### .bashrc
 
+# Note: シェルの開始時に読まれるファイル
+#   ログインシェル: /etc/profile -> ~/.bash_profile (なければ ~/.bash_login, ~/.profile)
+#   対話シェル: ~/.bashrc
+#   非対話シェル: BASH_ENV に設定したファイルのみ
+#
+#   /etc/bashrc は bash 自身は読まず ~/.bashrc から読まれる
+#   bash -c <command> は非対話シェルなので BASH_ENV 以外は読まれない
+#   ssh <host> <command> は非対話シェルだが例外的に ~/.bashrc が読まれる
+#     stdin がソケットかつ SHLVL < 2 のとき、bash は rshd/sshd 経由と判定して ~/.bashrc を読む
+#
+# Note: claude code の Bash ツール
+#   セッション開始時にログインシェルで ~/.bash_profile (-> ~/.bashrc) を読み、以下を取り込む
+#     エイリアス・関数・shopt はスナップショット (~/.claude/shell-snapshots/) に保存される
+#   PATH 以外の環境変数はスナップショットには書かれない
+#     ターミナルから claude を起動した場合は、起動したシェルの環境変数がそのまま引き継がれる
+#     claude desktop 経由の場合は、セッション開始時にログインシェルから取り込まれる
+#   スナップショットの末尾で PATH が claude code 本体の PATH に上書きされる
+#   Bash ツールは `bash -c 'source <snapshot> && eval <command>'` で実行される
+#     stdin がソケットかつ SHLVL=0 のため ssh と同じ判定で毎回 ~/.bashrc も読まれる
+#     ~/.bashrc で PATH を変更してもスナップショットで上書きされるので効かない
+#
+# Note: claude desktop -> WSL -> claude code
+#   WSL 側でサーバ (~/.claude/remote/srv/*/server) が起動し、claude code はその子プロセスとして実行される
+#   別セッションを開始しても claude desktop を再起動しても、サーバプロセスは同じものが共用される
+#   セッション開始時にログインシェルで ~/.bash_profile が実行され、環境変数はそこから Bash ツールに渡される
+#   ただしスナップショットの末尾に claude code 本体の PATH が書き込まれるため、PATH だけはそれで上書きされる
+#   claude code 本体の PATH はサーバ起動時に決まるので、PATH の変更はサーバを再起動しないと反映されない
+#   公式の手順ではないが `pkill -f .claude/remote/srv/` でサーバは再起動できる
+
+export PATH=/zxc:$PATH
+
 # Source global definitions
 if [ -f /etc/bashrc ]; then
   . /etc/bashrc
 fi
 
-# 非対話モードではスキップ (ssh <host> <command> など)
-if [[ ! $- =~ i ]]; then
+# `bash -c <command>` では .bashrc は読まれないが例外的に `ssh <host> <command>` では読まれる
+# ので、揃えるために非対話モードでは処理しない
+if [[ ! $- =~ i && "$CLAUDE_CODE_ENTRYPOINT" != "claude-desktop" ]]; then
   return
 fi
 
-case ${OSTYPE} in
-  linux*)
-    if type wsl.exe >/dev/null 2>&1; then
-      function __bash_prompt_command(){
-        if [ $? -eq 0 ]; then
-          local status='\[\e[0;37m\]\$'
-        else
-          local status='\[\e[0;31m\]\$'
-        fi
-        if hash __git_ps1 2>/dev/null; then
-          local git=$(__git_ps1 " \\e[0;36m(%s)")
-        else
-          local git=
-        fi
-        PS1="\e]0;\u\007\n\e[0;35m\u@\h \e[0;33m\w$git\n$status \[\e[0m\]"
-      }
-      if [[ ";$PROMPT_COMMAND;" != *";__bash_prompt_command;"* ]]; then
-        PROMPT_COMMAND="__bash_prompt_command;$PROMPT_COMMAND";
-      fi
-    else
-      # POSIX
-      PS1=$"\n\e[4$(( $(uname -n | sum | cut -f1 -d' ' | sed 's/^0*//') % 7 + 1 ));30m \e[m \e[0;36m\u@\h \e[0;33m\w\e[0m\n\\$ "
-    fi
-    ;;
-
-  darwin*)
-    PS1='\n\e[0;32m\u@\h \e[0;33m\w\e[0m\n\$ '
-    ;;
-
-  msys)
-    PS1='\n\e[0;32m\u@\h \e[0;33m\w\e[0m\n\$ '
-    ;;
-esac
+# prompt
+PS1='\e]0;\w\007\n\e[0;33m\w \[\e[1;31m\](bash)\n\[\e[1;30m\]\$ \[\e[0m\]'
 
 # umask
 umask 0022
@@ -56,18 +57,9 @@ alias l.='ls -d .*'
 alias l='ls -CF'
 alias vi='vim'
 
-case ${OSTYPE} in
-  msys)
-    alias ls='ls --color=auto --show-control-chars'
-    alias ps='ps -Wael'
-    ;;
-esac
-
-if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
-    # autocd/globstar
-    shopt -s autocd
-    shopt -s globstar
-fi
+# autocd/globstar
+shopt -s autocd
+shopt -s globstar
 
 # less enable line number, prompt, raw
 alias less='less -NMR'
@@ -119,35 +111,34 @@ if hash grep 2>/dev/null; then
 fi
 
 # delay
-PROMPT_COMMAND="__bash_delay;$PROMPT_COMMAND";__bash_delay(){ __bash_delay(){ :; }
+PROMPT_COMMAND=(dotfiles_bashrc_delay "${PROMPT_COMMAND[@]}")
+dotfiles_bashrc_delay() {
+  local status=$? arr=() cmd
 
-  # phpenv
-  if hash phpenv 2>/dev/null; then
-    eval "$(phpenv init - --no-rehash)"
-  fi
+  # 自身を PROMPT_COMMAND から除外
+  for cmd in "${PROMPT_COMMAND[@]}"; do
+    [[ "$cmd" != "dotfiles_bashrc_delay" ]] && arr+=("$cmd")
+  done
+  PROMPT_COMMAND=("${arr[@]}")
 
-  # rbenv
-  if hash rbenv 2>/dev/null; then
-    eval "$(rbenv init -)"
-  fi
+  # 1回限りの実行なので関数自体を削除
+  unset -f dotfiles_bashrc_delay
 
-  # pyenv
-  if hash pyenv 2>/dev/null; then
-    eval "$(pyenv init -)"
-  fi
-
-  # nvm
-  if [ -s "$NVM_DIR/nvm.sh" ]; then
-    source "$NVM_DIR/nvm.sh"
+  # mise
+  if command -v mise &>/dev/null; then
+    eval "$(mise activate bash)"
   fi
 
   # direnv
-  if hash direnv 2>/dev/null; then
+  if command -v direnv &>/dev/null; then
     eval "$(direnv hook bash)"
   fi
 
   # awscli
-  if hash aws 2>/dev/null; then
+  if command -v aws_completer &>/dev/null; then
     complete -C aws_completer aws
   fi
+
+  # 元の終了ステータスを復元
+  return "$status"
 }
