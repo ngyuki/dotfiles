@@ -1,17 +1,11 @@
 #!/bin/bash
 
 input="$(cat -)"
-title="$(jq -r .message <<<"$input")"
-transcript_path="$(jq -r .transcript_path <<<"$input")"
+echo "$input" >> /tmp/claude-notification.log
 
-message="$(
-  cat "$transcript_path" \
-  | jq -sr '.[-1].message.content[].input|[.command,.description]|join("\n")'
-)"
+# cwd="$(jq -r .cwd <<<"$input")"
+# title=${cwd##*/}
+# message="$(jq -r .message <<<"$input")"
 
-jq -nc \
-  --arg app "Claude Code" \
-  --arg title "$title" \
-  --arg message "$message" \
-  '{app:$app,title:$title,message:$message}' \
-| nc -U "$XDG_RUNTIME_DIR/wsl-toast.sock"
+# toast -a "Claude Code" -t "Notification: $title" "$message"
+exit 0

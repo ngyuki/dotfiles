@@ -1,52 +1,115 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
-    "DISABLE_BUG_COMMAND": "1",
+    "CRIT_PLAN_REVIEW": "off",
     "DISABLE_ERROR_REPORTING": "1",
-    "DISABLE_TELEMETRY": "1",
-    "IS_DEMO": "1"
+    "DISABLE_TELEMETRY": "1"
   },
-  "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
-      "Bash(~/.claude/wsl-toast.sh:*)",
-      "Bash(cat:*)",
-      "Bash(fd:*)",
-      "Bash(find:*)",
-      "Bash(gh issue list:*)",
-      "Bash(gh issue status:*)",
-      "Bash(gh issue view:*)",
-      "Bash(gh pr checks:*)",
-      "Bash(gh pr diff:*)",
-      "Bash(gh pr list:*)",
-      "Bash(gh pr status:*)",
-      "Bash(gh pr view:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(git status:*)",
-      "Bash(grep:*)",
-      "Bash(ls:*)",
-      "Bash(mkdir:*)",
-      "Bash(npx ccusage@latest:*)",
-      "Bash(rg:*)",
-      "Bash(terraform fmt:*)",
-      "Bash(terraform validate:*)",
-      "Bash(toast:*)",
-      "mcp__mcp-toast__show",
-      "WebFetch(domain:docs.anthropic.com)",
-      "WebFetch(domain:github.com)"
+      "Bash(crit *)",
+      "Bash(echo *)",
+      "Bash(fd *)",
+      "Bash(ffmpeg *)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue status *)",
+      "Bash(gh issue view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr status *)",
+      "Bash(gh pr view *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)",
+      "Bash(gh search *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git rebase *)",
+      "Bash(git status)",
+      "Bash(grep *)",
+      "Bash(npx ccusage@latest *)",
+      "Bash(rg *)",
+      "Bash(terraform fmt *)",
+      "Bash(terraform validate *)",
+      "Bash(toast *)",
+      "mcp__aws-knowledge-mcp-server__*",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:docs.aws.amazon.com)",
+      "WebFetch(domain:docs.claude.com)"
     ],
     "deny": [
-      "Bash(git push:*)",
-      "Bash(rm:*)",
-      "Bash(sudo:*)",
-      "Read(**/.gomi/**)"
-    ]
+      "Bash(aws * delete-*)",
+      "Bash(aws * terminate-*)",
+      "Bash(aws iam *)",
+      "Bash(aws-vault *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(gpg *)",
+      "Bash(pass *)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Read(./.env.*)",
+      "Read(./.env)",
+      "Read(**/.gomi/**)",
+      "Read(**/*.key)",
+      "Read(**/*.pem)",
+      "Read(~/.aws/**)",
+      "Read(~/.ssh/**)"
+    ],
+    "ask": [
+      "Bash(aws *)",
+      "Bash(ax *)",
+      "Bash(chmod *)",
+      "Bash(curl *)",
+      "Bash(docker *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review *)",
+      "Bash(gh release *)",
+      "Bash(git clean *)",
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(kubectl *)",
+      "Bash(mv *)",
+      "Bash(rm *)",
+      "Bash(unlink *)",
+      "Bash(wget *)",
+      "WebFetch"
+    ],
+    "defaultMode": "plan"
   },
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/exit_plan_mode.sh"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/permission_request.sh"
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
@@ -57,7 +120,6 @@
     ],
     "Stop": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
@@ -66,5 +128,21 @@
         ]
       }
     ]
-  }
+  },
+  "enabledPlugins": {
+    "crit@crit": true
+  },
+  "extraKnownMarketplaces": {
+    "crit": {
+      "source": {
+        "source": "github",
+        "repo": "tomasz-tomczyk/crit"
+      }
+    }
+  },
+  "language": "japanese",
+  "spinnerTipsEnabled": false,
+  "tui": "default",
+  "skipDangerousModePermissionPrompt": true,
+  "showTurnDuration": true
 }
