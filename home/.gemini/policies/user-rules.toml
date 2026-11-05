@@ -78,6 +78,18 @@ mcpName = "context7"
 toolName = "*"
 
 [[rule]]
+decision = "allow"
+priority = 100
+toolName = "write_file"
+argsPattern = '\"file_path\":\"_plan\.md\"'
+
+[[rule]]
+decision = "allow"
+priority = 100
+toolName = "run_shell_command"
+commandPrefix = [ "code", "_plan.md" ]
+
+[[rule]]
 decision = "deny"
 priority = 900
 toolName = "run_shell_command"
