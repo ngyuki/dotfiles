@@ -6,9 +6,13 @@ disable_backends = ["vfox"]
 act = "latest"
 actionlint = "latest"
 amazon-ecr-credential-helper = "latest"
-ansible = { version = "9", pipx_args = "--include-deps", uvx = false, expose = [] }
+#ansible = { version = "9", pipx_args = "--include-deps", uvx = false, expose = [], with = ["boto3", "botocore"] }
+#"pypi:ansible" = { version = "9", expose = ["ansible-core"], with = ["boto3", "botocore"] }
+ansible = { version = "latest", python = "3.14", expose = ["ansible-core"], with = ["boto3", "botocore"] }
+#ansible = { version = "9.13.0", with = ["boto3", "botocore"] }
 antigravity-cli = "latest"
 aqua = "latest"
+"aqua:firecow/gitlab-ci-local" = "latest"
 "aqua:hickford/git-credential-oauth" = "latest"
 "aqua:legal90/awscurl" = "latest"
 "aqua:slackapi/slack-cli" = "latest"
@@ -20,7 +24,6 @@ claude-code = "latest"
 cloudflared = "latest"
 dasel = "latest"
 direnv = "2.37.1"
-duckdb = "latest"
 ecspresso = "latest"
 gcloud = "latest"
 gh = "latest"
@@ -43,7 +46,9 @@ node = "latest"
 "npm:@mermaid-js/mermaid-cli" = "latest"
 "npm:@nulab/bee" = { version = "latest", allow_low_downloads = true }
 "npm:@openai/codex" = "latest"
+"npm:@pfnet-research/pfpdf" = "latest"
 "npm:@sasazame/ccresume" = "latest"
+"npm:@savikko/tttui" = "latest"
 "npm:@upstash/context7-mcp" = "latest"
 "npm:@vscode/vsce" = "latest"
 "npm:browser-sync" = "latest"
@@ -71,3 +76,6 @@ trivy = "latest"
 worktrunk = { version = "latest", workflow = "release.yaml" }
 yazi = "latest"
 yq = "latest"
+uv = "latest"
+"github:php/pie" = { version = "latest", asset_pattern = "pie.phar", bin = "pie" }
+shellcheck = "latest"
