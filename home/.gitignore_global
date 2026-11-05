@@ -76,3 +76,7 @@ fence.json
 # wt(worktrunk)
 .worktreeinclude
 .config/wt.toml
+
+# gitlab-ci-local
+.gitlab-ci-local-variables.yml
+.gitlab-ci-local/
