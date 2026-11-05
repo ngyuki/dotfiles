@@ -119,7 +119,7 @@ type Options struct {
 var (
 	validDistroRegex = regexp.MustCompile(`^[a-zA-Z0-9_\-]+$`)
 	validClientRegex = regexp.MustCompile(`^/dev/pts/[0-9]+$`)
-	validTargetRegex = regexp.MustCompile(`^[a-zA-Z0-9_\-\.:%@]+$`)
+	validTargetRegex = regexp.MustCompile(`^[a-zA-Z0-9_\-\.:%@/$]+$`)
 )
 
 func main() {
