@@ -11,7 +11,7 @@ function fish_user_key_bindings
   # ctrl+j == LF == ctrl+enter
 
   # \cj や \cm をバインドすると xpanes の動作がおかしくなる
-  # bind \cj __oreore_exec
+  bind \cj __oreore_exec
 
   bind pageup history-search-backward
   bind pagedown history-search-forward
