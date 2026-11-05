@@ -148,7 +148,7 @@ if status --is-interactive
 
   # carapace
   set -gx CARAPACE_BRIDGES "zsh,fish,bash,inshellisense"
-  set -gx CARAPACE_EXCLUDES "pass,wt"
+  set -gx CARAPACE_EXCLUDES "pass,wt,ansible,ansible-playbook"
   carapace _carapace | source
 
   # ecs-exec
