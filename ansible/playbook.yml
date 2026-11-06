@@ -4,6 +4,8 @@
   connection: local
   become: true
   become_user: root
+  vars:
+    ansible_python_interpreter: /usr/bin/python3.14
   tasks:
     - name: make system directories
       file:
@@ -23,9 +25,37 @@
       notify:
         - systemd-tmpfiles --create
 
-    - name: enable user systemd service
+    - name: copy /etc/docker/daemon.json
+      copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "default-address-pools": [
+              { "base": "10.240.0.0/12", "size": 24 }
+            ]
+          }
+      notify:
+        - docker restart
+
+    - name: mkdir /etc/systemd/system/docker.service.d
+      file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+
+    - name: copy /etc/systemd/system/docker.service.d/docker.conf
+      copy:
+        dest: /etc/systemd/system/docker.service.d/docker.conf
+        content: |
+          [Service]
+          LimitNOFILE=26677
+          LimitNPROC=65535
+      notify:
+        - docker restart
+
+    - name: enable systemd user service
+      become: false
       systemd:
-        name: systemd-tmpfiles-clean.timer
+        name: "{{ item }}"
         scope: user
         enabled: true
         state: started
@@ -33,7 +63,30 @@
         - systemd-tmpfiles-clean.timer
         - ssh-agent.socket
 
+    - name: enable systemd service
+      systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - docker.service
+
+    - name: disable systemd service
+      systemd:
+        name: "{{ item }}"
+        enabled: false
+        state: stopped
+      loop:
+        - sshd.service
+        - avahi-daemon.socket
+
   handlers:
     - name: systemd-tmpfiles --create
       command:
         cmd: systemd-tmpfiles --create
+
+    - name: docker restart
+      systemd:
+        name: docker.service
+        state: restarted
+        daemon_reload: true
