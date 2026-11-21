@@ -1,0 +1,144 @@
+#!/bin/bash
+#
+# aws-vault login 相当: プロファイルの認証情報で AWS マネジメントコンソールにサインインする
+#
+# フェデレーションエンドポイント（signin.aws.amazon.com/federation）で使える認証情報は
+# assumed-role か federated-user の一時認証情報だけなので、プロファイルの種類ごとに以下のように扱う
+#
+# - role_arn のプロファイル / SSO
+#   - assumed-role の一時認証情報になるのでそのまま使える
+# - IAM ユーザーの長期キー（~/.aws/credentials の AKIA...）
+#   - get-federation-token で federated-user の一時認証情報に交換して使う
+#   - aws-vault login も IAM ユーザーのプロファイルでは同じことをしている
+# - aws login したプロファイル（login_session）
+#   - IAM ユーザー本人のセッション認証情報（ASIA...）しか無いので使えない
+#   - get-federation-token は長期キーでしか呼べないので federated-user への交換もできない
+#   - source_profile にこのプロファイルを指定した role_arn のプロファイルを作れば使える
+#
+# プロファイルを指定したときは aws-exec 経由で自分自身を呼び直す
+# source_profile を辿った先の aws login のセッションが切れていれば、先に aws login される
+#
+
+set -eu
+
+usage() {
+  cat <<EOS
+Usage: $(basename "$0") [options] [profile]
+
+Open the AWS Management Console signed in with the given profile's credentials.
+
+Options:
+  -s, --stdout       Print the login URL instead of opening a browser
+  -p, --path <path>  Console path to open (e.g. ec2/home)
+  -h, --help         Show this help
+EOS
+}
+
+stdout=
+path=
+profile=
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -s|--stdout)
+      stdout=1
+      ;;
+    -p|--path)
+      [ $# -ge 2 ] || { echo "error: $1 requires an argument" >&2; exit 1; }
+      path=$2
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -*)
+      echo "error: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      [ -z "$profile" ] || { echo "error: too many arguments" >&2; exit 1; }
+      profile=$1
+      ;;
+  esac
+  shift
+done
+
+# プロファイル指定時は aws-exec 経由で AWS_PROFILE を設定して呼び直す（未ログインなら aws login される）
+# 呼び直すときはプロファイルを渡さないのでループしない
+# プロファイル省略時は環境変数の認証情報も使えるように aws-exec を通さない
+if [ -n "$profile" ]; then
+  args=()
+  if [ -n "$stdout" ]; then
+    args+=(--stdout)
+  fi
+  if [ -n "$path" ]; then
+    args+=(--path "$path")
+  fi
+  exec aws-exec "$profile" -- "$0" "${args[@]}"
+fi
+
+# 一時認証情報を取得（assume role / SSO / credential_process は aws cli 側で解決される）
+creds=$(aws configure export-credentials --format process)
+
+if [ "$(jq -r '.SessionToken // empty' <<<"$creds")" != "" ]; then
+  # フェデレーションサインインに使えるのは assumed-role か federated-user の認証情報だけ
+  # aws login や get-session-token で得た IAM ユーザーのセッション認証情報は使えず、
+  # get-federation-token も長期キーでしか呼べないので変換もできない
+  arn=$(aws sts get-caller-identity --query Arn --output text)
+  case "$arn" in
+    arn:*:sts::*:assumed-role/*|arn:*:sts::*:federated-user/*)
+      ;;
+    *)
+      echo "error: session credentials of $arn cannot be used for console federation" >&2
+      echo "hint: use a profile with role_arn (e.g. source_profile = <this profile>) instead" >&2
+      exit 1
+      ;;
+  esac
+else
+  # IAM ユーザーの長期キーはそのままではコンソールにサインインできないので federation token に交換する
+  # ポリシーは実際の権限との積集合になるので AdministratorAccess を指定しても実質ユーザーの権限になる
+  name=$(aws sts get-caller-identity --query Arn --output text)
+  name=${name##*/}
+  name=${name:0:32}
+  creds=$(
+    aws sts get-federation-token \
+      --name "$name" \
+      --duration-seconds 43200 \
+      --policy-arns arn=arn:aws:iam::aws:policy/AdministratorAccess \
+      --query Credentials
+  )
+fi
+
+session=$(jq -r '{sessionId: .AccessKeyId, sessionKey: .SecretAccessKey, sessionToken: .SessionToken} | tojson | @uri' <<<"$creds")
+
+# SessionDuration は federation token やロールチェーンの認証情報で指定すると失敗するので指定しない
+# （コンソールのセッション長は認証情報の有効期限に従う）
+token_url="https://signin.aws.amazon.com/federation?Action=getSigninToken&Session=$session"
+
+signin_token=$(curl -fsS "$token_url" | jq -r .SigninToken)
+
+region=$(aws configure get region || true)
+if [ -n "$region" ]; then
+  destination="https://$region.console.aws.amazon.com/$path"
+  if [ -z "$path" ] || [[ "$path" != *\?* ]]; then
+    destination+="?region=$region"
+  fi
+else
+  destination="https://console.aws.amazon.com/$path"
+fi
+
+uri() {
+  jq -rn --arg v "$1" '$v | @uri'
+}
+
+login_url="https://signin.aws.amazon.com/federation?Action=login&Issuer=aws-console-login&Destination=$(uri "$destination")&SigninToken=$(uri "$signin_token")"
+
+if [ -n "$stdout" ]; then
+  echo "$login_url"
+elif [ -n "$BROWSER" ]; then
+  "$BROWSER" "$login_url"
+else
+  xdg-open "$login_url"
+fi
