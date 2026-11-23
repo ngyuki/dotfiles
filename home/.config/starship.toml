@@ -66,3 +66,8 @@ style =	'green'
 [env_var.NOTICE]
 format = "[$env_value]($style) "
 style =	'red'
+
+[env_var.AWS_PROFILE]
+symbol = 'AWS_PROFILE'
+format = "[$symbol=$env_value]($style) "
+style = 'green'
