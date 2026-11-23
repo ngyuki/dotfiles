@@ -352,6 +352,11 @@ toggl_raw() {
     | jq '.data[].items[] | [.title.time_entry, .time, .local_start] | @tsv' -r
 }
 
+toggl_edit() {
+  # https://github.com/savikko/tttui
+  TOGGL_API_TOKEN=$TOGGL_APIKEY TOGGL_CLIENT=0 tttui edit
+}
+
 usage() {
   echo "Usage:"
   cat "${BASH_SOURCE[0]}" | sed -nr '
@@ -382,5 +387,6 @@ case "$cmd" in
   today)     toggl_today   "$@" ;;
   weelky)    toggl_weelky  "$@" ;;
   raw)       toggl_raw     "$@" ;;
+  edit)      toggl_edit    "$@" ;;
   *)         usage ;;
 esac
