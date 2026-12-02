@@ -4,5 +4,5 @@ function claude --wraps claude
   -u https_proxy \
   -u HTTP_PROXY \
   -u HTTPS_PROXY \
-  claude --mcp-config ~/.claude/mcp.json $argv
+  claude $argv
 end
