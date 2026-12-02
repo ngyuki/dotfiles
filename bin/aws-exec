@@ -1,0 +1,100 @@
+#!/bin/bash
+#
+# aws-vault exec 相当: プロファイルを AWS_PROFILE に設定してコマンドを実行する
+#
+# - source_profile を辿り、aws login したプロファイル（login_session）があれば
+#   ログイン状態を確認し、未ログイン（期限切れ）なら aws login を実行する
+# - 認証情報の解決（assume role など）は aws cli / SDK に任せ、AWS_PROFILE を設定するだけにする
+#
+
+set -eu
+
+usage() {
+  cat <<EOS
+Usage: $(basename "$0") [options] <profile> [--] [command [args...]]
+
+Run a command with AWS_PROFILE set to the given profile.
+If the profile (or its source_profile chain) uses "aws login" and the session
+has expired, run "aws login" first. If no command is given, start \$SHELL.
+
+Options:
+  -h, --help   Show this help
+EOS
+}
+
+profile=
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "error: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      profile=$1
+      shift
+      break
+      ;;
+  esac
+  shift
+done
+
+if [ -z "$profile" ]; then
+  echo "error: profile is required" >&2
+  usage >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+if [ $# -eq 0 ]; then
+  set -- "${SHELL:-/bin/bash}"
+fi
+
+if ! aws configure list-profiles | grep -qxF -- "$profile"; then
+  echo "error: profile not found: $profile" >&2
+  exit 1
+fi
+
+# source_profile を辿ってチェーン上のプロファイルを列挙する
+chain=()
+p=$profile
+while [ -n "$p" ]; do
+  for v in "${chain[@]}"; do
+    if [ "$v" = "$p" ]; then
+      echo "error: source_profile loop detected: ${chain[*]} $p" >&2
+      exit 1
+    fi
+  done
+  chain+=("$p")
+  p=$(aws configure get source_profile --profile "$p" || true)
+done
+
+# aws login したプロファイルが未ログイン（期限切れ）ならログインする
+# export-credentials はリフレッシュトークンでの更新も行うので、更新できる間は再ログインしない
+for p in "${chain[@]}"; do
+  if [ -z "$(aws configure get login_session --profile "$p" || true)" ]; then
+    continue
+  fi
+  if ! aws configure export-credentials --profile "$p" >/dev/null 2>&1; then
+    echo "info: session of profile $p has expired, running aws login" >&2
+    aws login --profile "$p" >&2
+  fi
+done
+
+# 環境変数の認証情報は AWS_PROFILE より優先されるので消しておく
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_DEFAULT_PROFILE
+export AWS_PROFILE="$profile"
+
+exec "$@"
