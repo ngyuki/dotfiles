@@ -1,0 +1,13 @@
+#!/bin/bash
+
+export SHELL=/bin/bash
+
+if [ "$1" == "--open" ]; then
+  tmux capture-pane -J -p | fpp -ni
+else
+  tmux-paste-paths() {
+    tmux send-keys -l -- "$(printf '%q ' "$@")"
+  }
+  export -f tmux-paste-paths
+  tmux capture-pane -J -p | fpp -ni -c tmux-paste-paths
+fi
