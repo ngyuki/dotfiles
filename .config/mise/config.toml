@@ -43,10 +43,10 @@ node = "latest"
 "npm:0x" = "latest"
 "npm:@google/gemini-cli" = "0.66.0-nightly.20261016.gdebf42324"
 "npm:@googleworkspace/cli" = "latest"
-"npm:@mermaid-js/mermaid-cli" = "latest"
+"npm:@mermaid-js/mermaid-cli" = { version = "latest", trust_policy_excludes = ["chromium-bidi@157.0.8090-0"] }
 "npm:@nulab/bee" = { version = "latest", allow_low_downloads = true }
 "npm:@openai/codex" = "latest"
-"npm:@pfnet-research/pfpdf" = "latest"
+"npm:@pfnet-research/pfpdf" = { version = "latest", allow_low_downloads = true }
 "npm:@sasazame/ccresume" = "latest"
 "npm:@savikko/tttui" = "latest"
 "npm:@upstash/context7-mcp" = "latest"
@@ -79,3 +79,4 @@ yq = "latest"
 uv = "latest"
 "github:php/pie" = { version = "latest", asset_pattern = "pie.phar", bin = "pie" }
 shellcheck = "latest"
+git-filter-repo = "latest"
