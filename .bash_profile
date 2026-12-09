@@ -59,6 +59,7 @@ export MANPAGER='less -MR'
 export FIGNORE=".dll:.DLL"
 
 # less
+# typos:off
 export LESS="-#4 -FXMR"
 export LESS_TERMCAP_mb=$(printf "\e[1;31m")
 export LESS_TERMCAP_md=$(printf "\e[1;31m")
@@ -67,6 +68,7 @@ export LESS_TERMCAP_se=$(printf "\e[0m")
 export LESS_TERMCAP_so=$(printf "\e[1;44;33m")
 export LESS_TERMCAP_ue=$(printf "\e[0m")
 export LESS_TERMCAP_us=$(printf "\e[1;32m")
+# typos:on
 
 # vagrant
 export VAGRANT_WSL_ENABLE_WINDOWS_ACCESS=1
@@ -138,8 +140,13 @@ if [ -d "$HOME/.deno/bin" ]; then
 fi
 
 # ssh-agent
-#export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
-export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+# export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
+
+# ssh-askpass
+export SSH_ASKPASS=ssh-askpass-tui
+export SUDO_ASKPASS=$SSH_ASKPASS
+export SSH_ASKPASS_REQUIRE=force
 
 # aws-vault
 export AWS_VAULT_BACKEND=pass

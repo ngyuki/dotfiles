@@ -1,0 +1,87 @@
+#!/bin/sh
+#
+# pinentry-curses を使った TUI 版の SSH_ASKPASS（SUDO_ASKPASS / GIT_ASKPASS 兼用）
+#
+#   export SSH_ASKPASS=ssh-askpass-tui
+#   export SUDO_ASKPASS=ssh-askpass-tui
+#   export SSH_ASKPASS_REQUIRE=force   # 端末があっても askpass を使わせる
+#
+# 描画は /dev/tty に行い、stdout にはパスフレーズだけを出す
+#
+# 注意事項・制限
+#
+# - 端末があると ssh は askpass を使わないため、SSH_ASKPASS_REQUIRE=force が必要
+#   （prefer は DISPLAY が設定されているときしか効かない）
+#   常時 force にせず、使うときだけ付けてもよい
+# - 制御端末が無い場合はすぐに exit 1 する。次のようなケースでは使えない
+#   - VS Code の裏で動く git
+#   - systemd や cron から実行されたコマンド
+#   - ssh-agent から呼ばれるケース（ssh-add -c で追加した鍵の使用確認など）
+# - ansible から呼ばれる ssh では使えない
+#   - ansible-core 2.21 以降はワーカーが setsid() でセッションを分離するため制御端末が無い
+#   - ANSIBLE_WORKER_SESSION_ISOLATION=false にしてもワーカーは別のプロセスグループ
+#     （端末から見てバックグラウンド）になり、pinentry-curses が端末を操作しようとして
+#     SIGTTOU/SIGTTIN で停止するため何も表示されない
+#   - SSH_ASKPASS_REQUIRE=never にすると未登録ホストの鍵の確認ができず
+#     "Host key verification failed" になる
+#   - 実行前に ssh-add で鍵を ssh-agent に入れ、ホスト鍵も登録しておく
+#     （または StrictHostKeyChecking=accept-new や ansible_host_key_checking: false を使う）
+# - SSH_ASKPASS_PROMPT=none（FIDO のタッチ通知など表示のみのケース）は未対応で、何もせず exit 0 する
+# - パスフレーズ末尾の改行はコマンド置換で削られる
+# - エスケープ処理は GNU sed を前提としている
+#
+
+# 制御端末が無ければ（ssh-agent や VS Code 裏の git など）すぐに失敗する
+{ : </dev/tty; } 2>/dev/null || exit 1
+
+if ! command -v pinentry-curses >/dev/null 2>&1; then
+  echo "ssh-askpass-tui: pinentry-curses not found" >&2
+  exit 1
+fi
+
+# Assuan のエスケープ（% は最初に置換する）
+escape() {
+  printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed -e ':a;N;$!ba;s/\n/%0A/g' # typos:ignore-line
+}
+
+# Assuan のデコード（%25 は最後に戻す）
+unescape() {
+  printf '%s' "$1" | sed -e 's/%0A/\n/g' -e 's/%0D/\r/g' -e 's/%25/%/g'
+}
+
+case "${SSH_ASKPASS_PROMPT:-}" in
+  confirm)
+    cmd=CONFIRM
+    ;;
+  none)
+    # FIDO のタッチ通知などの表示のみのケースは未対応
+    exit 0
+    ;;
+  *)
+    cmd=GETPIN
+    ;;
+esac
+
+desc=$(escape "${1:-Enter passphrase}")
+
+resp=$(
+  printf '%s\n' \
+    "SETTITLE ssh-askpass" \
+    "SETDESC $desc" \
+    "SETPROMPT Passphrase:" \
+    "$cmd" \
+    "BYE" |
+  pinentry-curses --ttyname /dev/tty --ttytype "${TERM:-xterm-256color}" 2>/dev/null
+) || exit 1
+
+# キャンセルやエラー
+if printf '%s\n' "$resp" | grep -q '^ERR'; then
+  exit 1
+fi
+
+if [ "$cmd" = GETPIN ]; then
+  pin=$(printf '%s\n' "$resp" | sed -n 's/^D //p')
+  printf '%s\n' "$(unescape "$pin")"
+fi
+
+exit 0
