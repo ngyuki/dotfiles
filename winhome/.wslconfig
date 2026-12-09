@@ -1,0 +1,8 @@
+[wsl2]
+guiApplications=true
+nestedVirtualization=true
+networkingMode=mirrored
+virtiofs=true
+
+[experimental]
+hostAddressLoopback=true
