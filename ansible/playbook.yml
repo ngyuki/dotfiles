@@ -4,8 +4,6 @@
   connection: local
   become: true
   become_user: root
-  vars:
-    ansible_python_interpreter: /usr/bin/python3.14
   tasks:
     - name: make system directories
       file:
@@ -77,8 +75,13 @@
         enabled: false
         state: stopped
       loop:
-        - sshd.service
+        - audit-rules.service
+        - auditd.service
+        - avahi-daemon.service
         - avahi-daemon.socket
+        - chronyd.service
+        - kmsconvt@tty1.service
+        - sshd.service
 
   handlers:
     - name: systemd-tmpfiles --create
