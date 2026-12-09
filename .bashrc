@@ -44,7 +44,7 @@ if [[ ! $- =~ i && "$CLAUDE_CODE_ENTRYPOINT" != "claude-desktop" ]]; then
 fi
 
 # prompt
-PS1='\e]0;\w\007\n\e[0;33m\w \[\e[1;31m\](bash)\n\[\e[1;30m\]\$ \[\e[0m\]'
+PS1='\e]0;\w\007\n\e[1;36m\w \[\e[0;31m\](SHELL=$SHELL)\n\[\e[0;37m\]\$ \[\e[0m\]'
 
 # umask
 umask 0022
@@ -91,6 +91,9 @@ HISTFILESIZE=$HISTSIZE
 HISTTIMEFORMAT='[%y/%m/%d %H:%M:%S] '
 HISTCONTROL=ignoreboth
 HISTIGNORE='halt *:shutdown *:reboot *:poweroff *'
+if [[ ${FENCE_SANDBOX:-} == 1 ]]; then
+  HISTFILE=/dev/null
+fi
 
 # grep options
 if hash grep 2>/dev/null; then
