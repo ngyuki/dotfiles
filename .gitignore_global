@@ -50,7 +50,6 @@ _plan.md
 *.unison.tmp
 
 # ai coding
-AGENTS.md
 .agents
 .agents/
 .github/copilot-instructions.md
@@ -77,7 +76,12 @@ fence.json
 # wt(worktrunk)
 .worktreeinclude
 .config/wt.toml
+.worktrees/
 
 # gitlab-ci-local
 .gitlab-ci-local-variables.yml
 .gitlab-ci-local/
+
+# docker sandboxes
+sbxenv.yaml
+.sbxenv/
