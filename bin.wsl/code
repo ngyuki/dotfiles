@@ -75,10 +75,21 @@ for opt in "$@"; do
   esac
 done
 
+# --remote を指定したときは WSL を通さずに Code.exe を直接実行する
+for opt in "$@"; do
+  case "$opt" in
+    --remote|--remote=*)
+      vscode_path_detect
+      exec "$VSCODE_PATH/Code.exe" "$@"
+      ;;
+  esac
+done
+
 # パイプとかで stdin から読むときは ipc だと動きがおかしい
 if [ -z "$stdin" ]; then
   vscode_ipc_exec "$@"
 fi
+
 vscode_path_detect
 vscode_exec2 "$@"
 vscode_exec "$@"
