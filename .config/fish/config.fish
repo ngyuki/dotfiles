@@ -174,6 +174,20 @@ if status --is-interactive
   else if type -q gemini
     set -gx TMUX_AI_COMPLETE_PROVIDER gemini
   end
+
+  # keyring
+  if status is-interactive; and isatty stdin
+    set -l pw
+    set -l prompt "keyring password (Ctrl+D to skip): "
+    while not busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked 2>/dev/null | string match -q '*false'
+      if not read -s -P $prompt pw
+        echo "Skipped unlocking keyring."
+        break
+      end
+      echo -n $pw | gnome-keyring-daemon --replace --daemonize --unlock --components=secrets &>/dev/null
+      set prompt "Wrong password, try again (Ctrl+D to skip): "
+    end
+  end
 end
 
 # config.local.fish
