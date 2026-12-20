@@ -19,15 +19,22 @@ function zz
     case enter
       __zoxide_cd -- "$dir"
     case alt-enter
-      # `.` や `:` はメタ文字になるためアンダースコアに置換
-      set -l session (string replace -ra '[.:]' '_' (path basename "$dir"))
+      set -l session (path basename "$dir")
 
+      # セッション名に `.` や `:` が含まれるとターゲット指定として解釈できないため、
+      # 名前の完全一致でセッション ID を探し、ID でターゲットを指定する
+      #
       # new-session -A だとセッションが存在するときにポップアップ内でセッションにアタッチしてしまう
-      # なので has-session でセッションの存在を確認して処理を振り分ける
-      if not command tmux has-session -t "$session" 2>/dev/null
-        command tmux new-session -d -s "$session" -c "$dir" \; switch-client -t "$session"
-      else
-        command tmux switch-client -t "$session"
+      # なので既存セッションの有無で処理を振り分ける
+      set -l id (
+        command tmux list-sessions -F '#{session_id}'\t'#{session_name}' 2>/dev/null |
+        while read -l -d \t sid sname
+          test "$sname" = "$session"; and echo $sid; and break
+        end
+      )
+      if test -z "$id"
+        set id (command tmux new-session -d -P -F '#{session_id}' -s "$session" -c "$dir"); or return 1
       end
+      command tmux switch-client -t "$id"
   end
 end
