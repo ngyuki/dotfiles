@@ -80,3 +80,8 @@ uv = "latest"
 "github:php/pie" = { version = "latest", asset_pattern = "pie.phar", bin = "pie" }
 shellcheck = "latest"
 git-filter-repo = "latest"
+"github:ngyuki/gcp-id-token" = { version = "latest", minimum_release_age = "0s" }
+"github:ngyuki/gcp-vault" = { version = "latest", minimum_release_age = "0s" }
+"github:docker/sbx-releases" = "latest"
+"github:tomasz-tomczyk/crit" = "latest"
+"github:aarondpn/redmine-cli" = "latest"
