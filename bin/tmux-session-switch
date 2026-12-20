@@ -63,15 +63,33 @@ cmd_move() {
   cmd_update_status
 }
 
-# status-right 用のセッション一覧を並び順で生成して @session-status に設定
+# status-right 用の表示を生成して @session-status に設定
+#
+# 並び順の中での現在位置をドットで示し、その後ろに現在のセッション名を表示する（例: ○○●○○ name）
+# セッションごとに「そのセッションが current のときだけ表示を出す」条件分岐を連結する
 cmd_update_status() {
-  local status="" id name
+  local status="" id name i j dots
+  local -a ids names
   while IFS=$'\t' read -r id name; do
+    ids+=("$id")
+    names+=("$name")
+  done < <(tmux list-sessions -F $'#{session_id}\t#{session_id}\t#{session_name}' | sort_by_order)
+
+  for i in "${!ids[@]}"; do
+    name=${names[$i]}
     name=${name//#/##}
     name=${name//,/#,}
     name=${name//\}/#\}}
-    status+="#{?#{==:#{session_id},$id},#[fg=black#,bg=colour51#,bold] $name #[default],#[fg=colour240] $name #[default]}"
-  done < <(tmux list-sessions -F $'#{session_id}\t#{session_id}\t#{session_name}' | sort_by_order)
+    dots=""
+    for j in "${!ids[@]}"; do
+      if [ "$j" -eq "$i" ]; then
+        dots+="#[fg=colour51#,bold]●#[default]"
+      else
+        dots+="#[fg=colour240]○#[default]"
+      fi
+    done
+    status+="#{?#{==:#{session_id},${ids[$i]}},$dots #[fg=black#,bg=colour51#,bold] $name #[default],}"
+  done
   tmux set -g @session-status "$status"
   tmux list-clients -F '#{client_name}' | while read -r client; do
     tmux refresh-client -S -t "$client"
