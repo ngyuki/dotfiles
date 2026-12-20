@@ -1,0 +1,5 @@
+{
+  "env.rememberHostCommands": true,
+  "model.server.enabled": false,
+  "skills.defaultMode": "off"
+}
