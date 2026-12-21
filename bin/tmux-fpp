@@ -4,6 +4,15 @@ export SHELL=/bin/bash
 
 if [ "$1" == "--open" ]; then
   tmux capture-pane -J -p | fpp -ni
+elif [ "$1" == "--clip" ]; then
+  tmux-clip-paths() {
+    local s
+    s="$(printf '%q ' "$@")"
+    printf '%s' "${s% }" | tmux load-buffer -w -
+    tmux display-message "Copied: ${s% }"
+  }
+  export -f tmux-clip-paths
+  tmux capture-pane -J -p | fpp -ni -c tmux-clip-paths
 else
   tmux-paste-paths() {
     tmux send-keys -l -- "$(printf '%q ' "$@")"
