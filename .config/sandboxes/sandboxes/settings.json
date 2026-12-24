@@ -1,5 +1,6 @@
 {
   "env.rememberHostCommands": true,
   "model.server.enabled": false,
-  "skills.defaultMode": "off"
+  "skills.defaultMode": "off",
+  "ssh.agentForwardingEnabled": false
 }
