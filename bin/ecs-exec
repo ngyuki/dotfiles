@@ -67,4 +67,4 @@ if [ "$1" == "--fish-complete-list" ]; then
   exit 0
 fi
 
-execute "$1"
+execute "$@"
