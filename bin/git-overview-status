@@ -9,7 +9,7 @@ done
 
 for dir in "$@"; do
   (
-    cd -- "$dir"
+    cd -- "$dir" || exit
     printf "\e[1;36m%-${max}s\e[m " "$dir"
     if ! git rev-parse --git-dir 1>/dev/null 2>&1; then
       printf "\e[1;31m%s\e[m\n" "no git repository" && exit
