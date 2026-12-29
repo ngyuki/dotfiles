@@ -261,10 +261,6 @@ function buildAICommand(provider: Exclude<Provider, "gemini-api">, prompt: strin
                 "--color=always",
                 "-",
             ],
-            env: {
-                ...env,
-                RUST_LOG: "debug",
-            },
         };
     } else if (provider === "gemini") {
         const model = env.TMUX_AI_COMPLETE_GEMINI_MODEL?.trim() || "prompt-completion";
@@ -318,7 +314,7 @@ async function requestToGeminiApi(prompt: string, abort: AbortController): Promi
     const apiKey = await lookupGeminiApiKey();
     const model = env.TMUX_AI_COMPLETE_GEMINI_API_MODEL?.trim() || "gemini-3.5-flash-lite";
     const body = JSON.stringify({ model, input: prompt, store: false });
-    const res = await fetch(`https:/generativelanguage.googleapis.com/v1/interactions`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1/interactions`, {
         method: "POST",
         headers: {
             "x-goog-api-key": apiKey,
