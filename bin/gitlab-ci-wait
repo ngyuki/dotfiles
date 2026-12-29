@@ -36,7 +36,7 @@ print_status() {
 print_status
 
 case "$status" in
-  success|failed) exit 0 ;;
+  success|failed|canceled|skipped|manual) exit 0 ;;
 esac
 
 printf "\e]0;%s\a" "waiting..."
@@ -49,7 +49,7 @@ while sleep 3; do
       print_status
   fi
   case "$status" in
-    success|failed)
+    success|failed|canceled|skipped|manual)
       if hash toast 2>/dev/null; then
         toast -t "Pipeline #$pipeline_id $status" -u "$web_url" "$title"
       fi
