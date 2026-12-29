@@ -97,12 +97,12 @@ notify_osc() {
   if [ $TMUX ]; then
     eval "$(tmux show-environment -gs TERM_PROGRAM 2>/dev/null)"
     if [ "$TERM_PROGRAM" == "WezTerm" ]; then
-      printf "\ePtmux;\e\e]777;notify;$title;$message\a\e\\"
+      printf '\ePtmux;\e\e]777;notify;%s;%s\a\e\\' "$title" "$message"
       exit
     fi
   else
     if [ "$TERM_PROGRAM" == "WezTerm" ]; then
-      printf "\e]777;notify;$title;$message\a\e"
+      printf '\e]777;notify;%s;%s\a' "$title" "$message"
       exit
     fi
   fi
@@ -110,9 +110,12 @@ notify_osc() {
 
 notify_svc() {
   if [ -S "$XDG_RUNTIME_DIR/wsl-toast.sock" ]; then
-    jq -n --arg app "$app" --arg title "$title" --arg message "$message" --arg url "$url" '{app:$app,title:$title,message:$message,url:$url}' -c \
-    | nc -U "$XDG_RUNTIME_DIR/wsl-toast.sock"
-    exit 0
+    # サービスが停止していてソケットだけ残っているときは、後続の方法で通知する
+    if jq -n --arg app "$app" --arg title "$title" --arg message "$message" --arg url "$url" '{app:$app,title:$title,message:$message,url:$url}' -c \
+      | nc -U "$XDG_RUNTIME_DIR/wsl-toast.sock" 2>/dev/null
+    then
+      exit 0
+    fi
   fi
 }
 
