@@ -1,7 +1,7 @@
 #!/bin/bash
 
 if [ $# -ne 0 ]; then
-  git difftool -y -d --no-symlinks -x winmerge "$@"
+  exec git difftool -y -d --no-symlinks -x winmerge "$@"
 fi
 
 select="$(
