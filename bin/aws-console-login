@@ -137,7 +137,7 @@ login_url="https://signin.aws.amazon.com/federation?Action=login&Issuer=aws-cons
 
 if [ -n "$stdout" ]; then
   echo "$login_url"
-elif [ -n "$BROWSER" ]; then
+elif [ -n "${BROWSER:-}" ]; then
   "$BROWSER" "$login_url"
 else
   xdg-open "$login_url"
