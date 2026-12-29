@@ -9,11 +9,19 @@ case "$1" in
       set -- "$1"
     fi
     ;;
-  
+
   --diff)
     shift
-    eval "$1"
-    set -- "commit=$commit file=$file lineno=$lineno lineno_old=$lineno_old"
+    # tig は空の引数を省くので、位置がずれないように `名前=値` の形で受け取る
+    commit='' file='' lineno='' lineno_old=''
+    for arg in "$@"; do
+      case "$arg" in
+        commit=*)     commit=${arg#*=} ;;
+        file=*)       file=${arg#*=} ;;
+        lineno=*)     lineno=${arg#*=} ;;
+        lineno_old=*) lineno_old=${arg#*=} ;;
+      esac
+    done
     if [ -z "$file" ]; then
       set -- "$commit"
     elif [ -n "$lineno" -a "$lineno" -ne "0" ]; then

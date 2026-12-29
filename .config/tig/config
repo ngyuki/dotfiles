@@ -20,7 +20,7 @@ bind generic <Ctrl-C> none
 bind main    <Ctrl-C> +tig-clip --commit  "%(commit)"
 bind log     <Ctrl-C> +tig-clip --commit  "%(commit)"
 bind stage   <Ctrl-C> +tig-clip --file    "%(file)" "%(lineno)"
-bind diff    <Ctrl-C> +tig-clip --diff    "commit=%(commit) file=%(file) lineno=%(lineno) lineno_old=%(lineno_old)"
+bind diff    <Ctrl-C> +tig-clip --diff    "commit=%(commit)" "file=%(file)" "lineno=%(lineno)" "lineno_old=%(lineno_old)"
 bind refs    <Ctrl-C> +tig-clip --refname "%(refname)"
 bind status  <Ctrl-C> +tig-clip --file    "%(file)"
 bind reflog  <Ctrl-C> none
