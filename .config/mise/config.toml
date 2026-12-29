@@ -89,3 +89,4 @@ git-filter-repo = "latest"
 "github:ngyuki/sbx-claude-channel" = { version = "dev", minimum_release_age = "0" }
 "github:ngyuki/sbx-acp-relay" = { version = "latest", minimum_release_age = "0" }
 bats = "latest"
+"npm:sfw" = "latest"

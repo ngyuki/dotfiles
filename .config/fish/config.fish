@@ -74,6 +74,13 @@ if status --is-interactive
     if type -fq codex
       alias codex='codex -p local'
     end
+    # パッケージマネージャを Socket Firewall 経由で実行する
+    # 一時的に回避するときは `command npm ...` のように実行する
+    if type -fq sfw
+      for cmd in npm npx pnpm pnpx yarn pip pip3 uv uvx cargo bun
+        alias $cmd="sfw $cmd"
+      end
+    end
   end
 
   # fzf
