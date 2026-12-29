@@ -23,8 +23,6 @@ ansible:
 winhome:
 	setup/dotsync.sh winhome/ "${USERPROFILE}" -auto
 
-${USERPROFILE}/bin/win-activate-process.exe:
-	make -C packages/go-win-activate-process install
-
 .PHONY: win-activate-process.exe
-win-activate-process.exe: ${USERPROFILE}/bin/win-activate-process.exe
+win-activate-process.exe:
+	$(MAKE) -C packages/go-win-activate-process install

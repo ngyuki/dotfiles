@@ -15,6 +15,6 @@ ${wslhome}/bin/${target}.exe: ${target}.exe
 	install -m755 -D -s $< $@
 
 clean:
-	rm -fv ${target}
+	rm -fv ${target}.exe
 
 .PHONY: build install clean
