@@ -2,18 +2,30 @@
 
 set -eu
 
-if [ -z "${PUSHBULLET_ACCESS_TOKEN:-}" ] && [ -e "$HOME/.secret/pushbullet.sh" ]; then
-  source "$HOME/.secret/pushbullet.sh"
+# トークンは次の順に探し、最初に設定されていたものを使う
+#   PUSHBULLET_ACCESS_TOKEN          トークンそのもの
+#   PUSHBULLET_ACCESS_TOKEN_FILE     トークンだけが入ったファイル
+#   PUSHBULLET_ACCESS_TOKEN_COMMAND  トークンを標準出力に出力するコマンド（bash で実行する）
+if [ -z "${PUSHBULLET_ACCESS_TOKEN:-}" ]; then
+  if [ -n "${PUSHBULLET_ACCESS_TOKEN_FILE:-}" ]; then
+    PUSHBULLET_ACCESS_TOKEN="$(cat -- "$PUSHBULLET_ACCESS_TOKEN_FILE")"
+  elif [ -n "${PUSHBULLET_ACCESS_TOKEN_COMMAND:-}" ]; then
+    PUSHBULLET_ACCESS_TOKEN="$(bash -c "$PUSHBULLET_ACCESS_TOKEN_COMMAND" </dev/null)"
+  else
+    cat >&2 <<'EOS'
+Please set one of the following environment variables:
+
+    PUSHBULLET_ACCESS_TOKEN          access token
+    PUSHBULLET_ACCESS_TOKEN_FILE     file containing the access token
+    PUSHBULLET_ACCESS_TOKEN_COMMAND  command that prints the access token
+
+EOS
+    exit 1
+  fi
 fi
 
-if [ -z "${PUSHBULLET_ACCESS_TOKEN:-}" ]; then
-  echo 'Please store PUSHBULLET_ACCESS_TOKEN in Secret Service or append it to "$HOME/.secret/pushbullet.sh"'
-  echo
-  echo "    secret-tool store --label=Pushbullet service pushbullet"
-  echo
-  echo '    mkdir -pv "$HOME/.config/oreore"'
-  echo '    echo export PUSHBULLET_ACCESS_TOKEN=... > "$HOME/.secret/pushbullet.sh"'
-  echo
+if [ -z "$PUSHBULLET_ACCESS_TOKEN" ]; then
+  echo "Pushbullet access token is empty" >&2
   exit 1
 fi
 
