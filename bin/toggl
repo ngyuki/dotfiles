@@ -16,6 +16,13 @@ curl_toggl() {
   curl -sSL -H "Content-Type: application/json" -u "$TOGGL_APIKEY":api_token "$@"
 }
 
+# 秒数を HH:MM に整形する jq の関数（strftime だと 24 時間以上で巻き戻る）
+# shellcheck disable=SC2016
+jq_def_hm='
+  def pad: tostring | if length < 2 then "0" + . else . end;
+  def hm: "\(. / 3600 | floor | pad):\(. / 60 | floor % 60 | pad)";
+'
+
 # @command
 # toggl
 #   start new entry (interactive mode).
@@ -265,7 +272,7 @@ toggl_weelky() {
     -d display_hours=decimal \
     -d order_field=duration \
     -d order_desc=on \
-    | jq -r '.data[] | .title + .items[] | "- [" + .project + "] " + .title.time_entry + " (" + (.time/1000|strftime("%H:%M")) + ")"'
+    | jq -r "$jq_def_hm"'.data[] | .title + .items[] | "- [" + .project + "] " + .title.time_entry + " (" + (.time/1000|hm) + ")"'
 
   echo
   echo "*project totals*"
@@ -285,7 +292,7 @@ toggl_weelky() {
       .title.project,
       (.time/1000/60/60|floor),
       (.time/1000/60%60|floor),
-      (.time/1000/60/60%60|floor)
+      (.time/1000%60|floor)
     ] | map(tostring) | @tsv' -r \
   | awk -F"\t" '{printf "%s (%02d:%02d:%02d)\n",$1,$2,$3,$4}'
 }
@@ -315,7 +322,7 @@ toggl_monthly() {
       -d display_hours=decimal \
       -d order_field=duration \
       -d order_desc=on \
-      | jq -r '.data[].items[] | "  " + .title.time_entry + " (" + (.time/1000|strftime("%H:%M")) + ")"'
+      | jq -r "$jq_def_hm"'.data[].items[] | "  " + .title.time_entry + " (" + (.time/1000|hm) + ")"'
 
     # to next day
     cur="$(date -d "$cur + 1 day" +%Y-%m-%d)"
@@ -425,9 +432,7 @@ toggl_search() {
     start="$(date +%Y-%m-%d -d "$end + 1 day")"
   done
 
-  printf "%s" "$rows" | jq -nrR '
-    def pad: tostring | if length < 2 then "0" + . else . end;
-    def hm: "\(. / 3600 | floor | pad):\(. / 60 | floor % 60 | pad)";
+  printf "%s" "$rows" | jq -nrR "$jq_def_hm"'
     def block($heading):
       "[\($heading)]",
       (group_by(.title)
