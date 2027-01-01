@@ -41,7 +41,7 @@ done
 : ${command?}
 
 kill_children() {
-  pkill -P $$
+  pkill -P $$ || true
   wait
 }
 
