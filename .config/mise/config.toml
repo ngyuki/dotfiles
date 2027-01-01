@@ -86,7 +86,7 @@ git-filter-repo = "latest"
 "github:tomasz-tomczyk/crit" = "latest"
 "github:aarondpn/redmine-cli" = "latest"
 "github:ngyuki/sbx-claude-relay" = { version = "latest", minimum_release_age = "0" }
-"github:ngyuki/sbx-claude-channel" = { version = "dev", minimum_release_age = "0" }
+"github:ngyuki/sbx-claude-channel" = { version = "latest", minimum_release_age = "0" }
 "github:ngyuki/sbx-acp-relay" = { version = "latest", minimum_release_age = "0" }
 bats = "latest"
 "npm:sfw" = "latest"
