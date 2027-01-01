@@ -54,7 +54,7 @@ set -eu
 
 self=$0
 TMUX_SESSION_NAME=
-if [ -z "$TMUX" ]; then
+if [ -z "${TMUX:-}" ]; then
   TMUX_SESSION_NAME=tmux-cmds-$(date +%s)
 fi
 TMUX_LAYOUT=even-vertical
