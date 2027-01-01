@@ -155,8 +155,8 @@ function __fzf_complete_myfork -d 'fzf completion and print selection back to co
     if [ -d $result[-1] ]
         set append_space ''
     end
-    if [ (string sub -l 2 $result[-1]) = '~/' ]
-        set r $HOME/(string sub -s 2 $result[-1])
+    if [ "$(string sub -l 2 -- $result[-1])" = '~/' ]
+        set r $HOME/(string sub -s 2 -- $result[-1])
         if [ -d $r ]
             set append_space ''
         end

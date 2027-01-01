@@ -5,7 +5,7 @@ function __oreore_fzf_hostnames
       set results $results $result
     end
 
-  if [ -z $results ]
+  if test (count $results) -eq 0
     return
   end
 
